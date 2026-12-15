@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Segmentation Dashboard</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <header>
+        <h1>Customer Segmentation Dashboard</h1>
+        <p>Analisis Segmentasi Pelanggan E-Commerce Olist</p>
+    </header>
+
+
+    <main>
+        <section class="welcome">
+            <h2>Dashboard Analisis Pelanggan</h2>
+            <p>
+                Dashboard ini menampilkan hasil analisis RFM
+                dan clustering menggunakan algoritma K-Means.
+            </p>
+        </section>
+
+        <!-- KARTU STATISTIK -->
+        <section class="summary">
+
+            <div class="card">
+                <h3>Total Pelanggan</h3>
+                <p>{{ "{:,.0f}".format(total_pelanggan).replace(",", ".") }}</p>
+            </div>
+
+            <div class="card">
+                <h3>Jumlah Cluster</h3>
+                <p>{{ jumlah_cluster }}</p>
+            </div>
+
+            <div class="card">
+                <h3>Algoritma</h3>
+                <p>K-Means</p>
+            </div>
+
+        </section>
+
+        <!-- GRAFIK DISTRIBUSI CLUSTER -->
+        <section class="chart-section">
+
+            <div class="chart-card">
+                <h2>Distribusi Pelanggan Berdasarkan Cluster</h2>
+                <p>Jumlah pelanggan pada masing-masing cluster hasil K-Means.</p>
+
+                <canvas id="clusterChart" data-labels="{{ cluster_labels | tojson | forceescape }}"
+                    data-values="{{ cluster_values | tojson | forceescape }}"></canvas>
+            </div>
+
+        </section>
+
+        <section class="chart-section">
+            <div class="rfm-grid">
+
+                <div class="chart-card">
+                    <h2>Rata-rata Recency</h2>
+                    <p>Jarak hari sejak transaksi terakhir.</p>
+                    <canvas id="recencyChart" data-values="{{ recency_values | tojson | forceescape }}"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <h2>Rata-rata Frequency</h2>
+                    <p>Jumlah transaksi rata-rata pelanggan.</p>
+                    <canvas id="frequencyChart" data-values="{{ frequency_values | tojson | forceescape }}"></canvas>
+                </div>
+
+                <div class="chart-card">
+                    <h2>Rata-rata Monetary</h2>
+                    <p>Total nilai transaksi rata-rata pelanggan.</p>
+                    <canvas id="monetaryChart" data-values="{{ monetary_values | tojson | forceescape }}"></canvas>
+                </div>
+
+            </div>
+        </section>
+
+        <section class="table-section">
+            <div class="table-card">
+                <h2>Profil dan Segmentasi Pelanggan</h2>
+                <p>Ringkasan karakteristik pelanggan berdasarkan hasil K-Means.</p>
+
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Cluster</th>
+                                <th>Segmen Pelanggan</th>
+                                <th>Jumlah</th>
+                                <th>Persentase</th>
+                                <th>Recency</th>
+                                <th>Frequency</th>
+                                <th>Monetary</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            {% for row in cluster_summary %}
+                            <tr>
+                                <td>{{ row.Cluster }}</td>
+                                <td>{{ row.segmen }}</td>
+                                <td>{{ "{:,.0f}".format(row.jumlah_pelanggan).replace(",", ".") }}</td>
+                                <td>{{ row.persentase }}%</td>
+                                <td>{{ row.recency }}</td>
+                                <td>{{ row.frequency }}</td>
+                                <td>{{ row.monetary }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section class="insight-section">
+            <h2>Rekomendasi Strategi Bisnis</h2>
+
+            <div class="insight-grid">
+                {% for row in cluster_summary %}
+                <div class="insight-card">
+                    <h3>Cluster {{ row.Cluster }}</h3>
+                    <h4>{{ row.segmen }}</h4>
+                    <p>{{ row.rekomendasi }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="project-info">
+            <h2>Informasi Analisis</h2>
+
+            <div class="info-content">
+                <p><strong>Dataset:</strong> Brazilian E-Commerce Public Dataset by Olist</p>
+                <p><strong>Metode Segmentasi:</strong> RFM (Recency, Frequency, Monetary)</p>
+                <p><strong>Algoritma Clustering:</strong> K-Means</p>
+                <p><strong>Jumlah Cluster:</strong> 4</p>
+                <p><strong>Evaluasi:</strong> Elbow Method, Silhouette Score,
+                    Davies-Bouldin Index, dan Calinski-Harabasz Index</p>
+                <p><strong>Sumber:</strong> Kaggle - Olist Brazilian E-Commerce</p>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        const ctx = document.getElementById("clusterChart");
+        const clusterLabels = JSON.parse(ctx.dataset.labels);
+        const clusterValues = JSON.parse(ctx.dataset.values);
+
+        function buatGrafik(id, judul, warna) {
+            const canvas = document.getElementById(id);
+            const values = JSON.parse(canvas.dataset.values);
+
+            new Chart(canvas, {
+                type: "bar",
+                data: {
+                    labels: clusterLabels,
+                    datasets: [{
+                        label: judul,
+                        data: values,
+                        backgroundColor: warna,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        buatGrafik("recencyChart", "Recency", "#2563eb");
+        buatGrafik("frequencyChart", "Frequency", "#0d9488");
+        buatGrafik("monetaryChart", "Monetary", "#f59e0b");
+
+        new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: clusterLabels,
+                datasets: [{
+                    label: "Jumlah Pelanggan",
+                    data: clusterValues,
+                    backgroundColor: [
+                        "#2563eb",
+                        "#0d9488",
+                        "#f59e0b",
+                        "#8b5cf6"
+                    ],
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: "Jumlah Pelanggan"
+                        }
+                    },
+                    x: {
+                        title: {
+                            display: true,
+                            text: "Cluster"
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>
